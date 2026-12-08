@@ -78,6 +78,12 @@ ACTIVE_MAX_PERIODS = Decimal("1.5")
 """A series is active when its last charge is no more than this many periods before
 the statement end."""
 
+YEARLY_PAIR_MAX_OTHER_CHARGES = 0
+"""A yearly series of only two charges is flagged when the merchant has no more than
+this many other charges in the statement. A shop visited often can land two charges a
+year apart by chance, and a subscription is usually the only thing billed under its
+name (ADR 0009). Series of three or more charges are not affected."""
+
 # --- Reading the file --------------------------------------------------------------
 
 SIGN_CHECK_MIN_ROWS = 5
@@ -86,6 +92,12 @@ little about which way most of them go."""
 
 # --- Price increases --------------------------------------------------------------
 # `PeriodRule.price_rise_min_new` above holds the per-period minimum new-price count.
+
+PRICE_RISE_LOOKAHEAD_GROUPS = 2
+"""How many of the next amount groups at a merchant are tried as the new price of a
+series. One means only the very next group (ADR 0002). Two also tries the group after
+it, which covers a single one-off extra charge sitting between the old and the new
+price (ADR 0010)."""
 
 # --- Duplicate charges (not read by any code yet; see the module docstring) -------
 

@@ -19,8 +19,10 @@ from .models import PriceIncreaseFlag, RecurringFlag, Transaction
 from .thresholds import (
     ACTIVE_MAX_PERIODS,
     PERIOD_RULES,
+    PRICE_RISE_LOOKAHEAD_GROUPS,
     SAME_AMOUNT_ABS,
     SAME_AMOUNT_REL,
+    YEARLY_PAIR_MAX_OTHER_CHARGES,
     PeriodRule,
 )
 
@@ -59,8 +61,12 @@ def detect_recurring(
             used[i] = True
             merged = list(amount_groups[i])
 
-            candidate_idx = i + 1
-            if candidate_idx < len(amount_groups) and not used[candidate_idx]:
+            # The new price is usually the next amount group. A one-off extra charge
+            # can make a group in between, so a few later groups are tried too (ADR 0010).
+            last_candidate = min(len(amount_groups), i + 1 + PRICE_RISE_LOOKAHEAD_GROUPS)
+            for candidate_idx in range(i + 1, last_candidate):
+                if used[candidate_idx]:
+                    continue
                 candidate = amount_groups[candidate_idx]
                 if _is_price_increase(amount_groups[i], candidate, rule):
                     used[candidate_idx] = True
@@ -68,10 +74,27 @@ def detect_recurring(
                     new_amount = statistics.median(t.amount for t in candidate)
                     price_flags.append(_make_price_flag(candidate, old_amount, new_amount, rule))
                     merged.extend(candidate)
+                    break
 
+            if _is_chance_yearly_pair(merged, rule, len(ordered)):
+                continue
             recurring_flags.append(_make_recurring_flag(merged, rule, statement_end))
 
     return recurring_flags, price_flags
+
+
+def _is_chance_yearly_pair(
+    series: Sequence[Transaction], rule: PeriodRule, at_merchant: int
+) -> bool:
+    """True for a two-charge yearly series at a merchant with many other charges.
+
+    Two charges a year apart at nearly the same amount are accepted as a yearly series
+    (ADR 0002). At a shop the person visits often, such a pair lands by chance, so the
+    pair is only kept when the merchant has few other charges (ADR 0009).
+    """
+    if rule.name != "yearly" or len(series) != 2:
+        return False
+    return at_merchant - len(series) > YEARLY_PAIR_MAX_OTHER_CHARGES
 
 
 def detect_period(dates: Sequence[Date]) -> PeriodRule | None:
