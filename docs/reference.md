@@ -10,6 +10,7 @@ Facts to look up: commands, files and settings.
 | `make lint` | Runs ruff and mypy |
 | `make test` | Runs pytest with a coverage report for `src/` |
 | `make eval` | Runs the evaluation and writes `reports/metrics.json` |
+| `make tuning` | Compares candidate threshold values on the tuning seeds (`0` to `99`) and writes `reports/tuning.json`. Never reads the test seeds |
 | `make demo` | Runs a short demo that needs no downloads or keys |
 | `make check-docs` | Runs the claims, readability, writing-style, link and README checks |
 | `make error-analysis` | Sorts every wrong flag and miss on the test seeds by cause and writes `reports/error_analysis.json` |
@@ -25,6 +26,8 @@ Facts to look up: commands, files and settings.
 | `reports/metrics.json` | The headline numbers, read by `CLAIMS.md` and the portfolio site |
 | `reports/figures/headline.png` | The headline chart that `make eval` draws |
 | `reports/error_analysis.json` | The counts by cause that `make error-analysis` writes |
+| `reports/tuning.json` | The tuning-seed comparisons behind ADR 0009 and ADR 0010, written by `make tuning` |
+| `reports/metrics_adr0007_run.json`, `reports/error_analysis_adr0007_run.json` | The test-seed results as they stood before ADR 0009 and ADR 0010, kept so the "before" numbers can be checked |
 | `reports/lighthouse/report.json` | The last Lighthouse report that `make lighthouse` wrote, served locally |
 | `reports/lighthouse/live_report.json` | A Lighthouse report run against the live page (`iliya-valizadeh.github.io/second-look`) after the v1.0 deploy, by hand, once |
 

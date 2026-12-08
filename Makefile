@@ -7,7 +7,7 @@ DOCS := README.md CLAIMS.md CHANGELOG.md $(wildcard MODEL_CARD.md DATASHEET.md) 
 WEB_PYODIDE_DIR := web/pyodide
 WEB_DIST_DIR := web/dist
 
-.PHONY: setup lint test eval error-analysis demo check-docs web-pyodide web-wheel web-build web-test lighthouse all
+.PHONY: setup lint test eval tuning error-analysis demo check-docs web-pyodide web-wheel web-build web-test lighthouse all
 
 setup:
 	uv sync
@@ -22,6 +22,11 @@ test:
 
 eval:
 	$(RUN) python -m evaluation.evaluate
+
+# Compares candidate threshold values on the tuning seeds (0 to 99) only and writes
+# reports/tuning.json. It never reads the test seeds (docs/eval_plan.md).
+tuning:
+	$(RUN) python -m evaluation.tuning
 
 # Sorts every wrong flag and miss on the test seeds into causes, for
 # reports/error_analysis.md. Reads the engine only; changes no rule or number.
