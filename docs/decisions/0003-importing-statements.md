@@ -134,3 +134,10 @@ So a wrong sign choice is not made visible before any flag is computed, as the
 Consequences above expect. It gives an empty result with no warning. The consequence
 "Any bank's CSV works from the first release" also claims more than was tested: no
 real bank export has been tried. [docs/whats_weak.md](../whats_weak.md) lists this.
+
+## Update, 2026-12-08: a warning for a backwards sign
+
+[ADR 0008](0008-sign-check-warning.md) builds one safeguard in place of the planned
+ones. After parsing, the importer warns when more rows read as money coming in than as
+charges. Both doors show the warning. The parsed first rows, the empty default sign and
+the date-format suggestions are still not built.

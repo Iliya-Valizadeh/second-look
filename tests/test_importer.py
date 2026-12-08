@@ -273,3 +273,66 @@ def test_a_comma_decimal_separator() -> None:
     )
     result = parse_transactions(rows, mapping)
     assert result.transactions[0].amount == Decimal("1234.56")
+
+
+# --- sign check (ADR 0008) ------------------------------------------------------------
+
+_MONTH_ROWS = [
+    ["Date", "Description", "Amount"],
+    ["2024-01-02", "GROCERY", "-40.00"],
+    ["2024-01-03", "COFFEE", "-4.50"],
+    ["2024-01-05", "TRANSIT", "-3.35"],
+    ["2024-01-09", "FUEL", "-55.00"],
+    ["2024-01-15", "PAYROLL", "2000.00"],
+    ["2024-01-20", "PHARMACY", "-12.00"],
+]
+
+
+def test_no_warning_when_charges_outnumber_money_in() -> None:
+    result = parse_transactions(_MONTH_ROWS, _chequing_mapping())
+    assert result.summary.warnings == ()
+
+
+def test_a_backwards_sign_choice_gives_a_warning() -> None:
+    mapping = _chequing_mapping(sign_convention=SignConvention.CHARGES_POSITIVE)
+    result = parse_transactions(_MONTH_ROWS, mapping)
+    assert len(result.summary.warnings) == 1
+    warning = result.summary.warnings[0]
+    assert "5 of 6 rows read as money coming in" in warning
+    assert "only 1 as charges" in warning
+    assert "sign choice" in warning
+
+
+def test_a_backwards_debit_and_credit_choice_gives_a_warning() -> None:
+    rows = [["Date", "Description", "Debit", "Credit"]]
+    rows += [[f"2024-01-0{day}", "SHOP", "", "10.00"] for day in range(1, 6)]
+    rows.append(["2024-01-20", "PAYROLL", "900.00", ""])
+    mapping = ColumnMapping(
+        has_header=True,
+        date_column="Date",
+        date_format="YYYY-MM-DD",
+        description_columns=("Description",),
+        debit_column="Debit",
+        credit_column="Credit",
+    )
+    result = parse_transactions(rows, mapping)
+    assert len(result.summary.warnings) == 1
+
+
+def test_no_warning_when_charges_and_money_in_are_equal() -> None:
+    rows = [["Date", "Description", "Amount"]]
+    rows += [["2024-01-02", "SHOP", "-10.00"], ["2024-01-03", "SHOP", "-10.00"]]
+    rows += [["2024-01-04", "REFUND", "10.00"], ["2024-01-05", "REFUND", "10.00"]]
+    rows.append(["2024-01-06", "ZERO", "0.00"])
+    result = parse_transactions(rows, _chequing_mapping())
+    assert result.summary.rows_used == 5
+    assert result.summary.warnings == ()
+
+
+def test_no_warning_on_a_very_short_file() -> None:
+    rows = [
+        ["Date", "Description", "Amount"],
+        ["2024-01-02", "PAYROLL", "2000.00"],
+        ["2024-01-03", "PAYROLL", "2000.00"],
+    ]
+    assert parse_transactions(rows, _chequing_mapping()).summary.warnings == ()

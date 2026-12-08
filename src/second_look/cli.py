@@ -180,6 +180,9 @@ def format_json(flags: Sequence[Flag], summary: ImportSummary) -> str:
 
 def format_text(flags: Sequence[Flag], summary: ImportSummary) -> str:
     lines = [SECTION_TITLE, "=" * len(SECTION_TITLE), ""]
+    for warning in summary.warnings:
+        lines.append(f"Warning: {warning}")
+        lines.append("")
     if not flags:
         lines.append("Nothing worth a second look in this statement.")
     for flag in flags:

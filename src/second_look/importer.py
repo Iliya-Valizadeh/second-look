@@ -24,6 +24,7 @@ from .models import (
     SkippedRow,
     Transaction,
 )
+from .thresholds import SIGN_CHECK_MIN_ROWS
 
 RawRow = Sequence[str]
 
@@ -97,8 +98,32 @@ def parse_transactions(rows: Sequence[RawRow], mapping: ColumnMapping) -> Import
     return ImportResult(
         transactions=tuple(transactions),
         summary=ImportSummary(
-            rows_read=len(rows), rows_used=len(transactions), skipped=tuple(skipped)
+            rows_read=len(rows),
+            rows_used=len(transactions),
+            skipped=tuple(skipped),
+            warnings=sign_warnings(transactions),
         ),
+    )
+
+
+def sign_warnings(transactions: Sequence[Transaction]) -> tuple[str, ...]:
+    """Warn when more rows read as money coming in than as charges (ADR 0008).
+
+    A wrong sign choice turns every charge into money coming in, and the detectors
+    then find nothing without saying why. Most statements hold more charges than
+    deposits, so a file where deposits win is worth a second look at the sign choice.
+    """
+    if len(transactions) < SIGN_CHECK_MIN_ROWS:
+        return ()
+    charges = sum(1 for t in transactions if t.amount > 0)
+    money_in = sum(1 for t in transactions if t.amount < 0)
+    if money_in <= charges:
+        return ()
+    return (
+        f"{money_in} of {len(transactions)} rows read as money coming in, and only "
+        f"{charges} as charges. Most statements show more charges than deposits, so the "
+        "sign choice (or the debit and credit columns) may be backwards. "
+        "Check it against a purchase you remember.",
     )
 
 

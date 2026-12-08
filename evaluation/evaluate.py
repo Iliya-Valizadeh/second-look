@@ -13,12 +13,13 @@ import csv
 import io
 import json
 from collections.abc import Sequence
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
 from typing import Any, cast
 
 from second_look.duplicate import detect_duplicates
-from second_look.importer import parse_transactions
+from second_look.importer import parse_transactions, sign_warnings
 from second_look.models import Flag, RecurringFlag, Transaction
 from second_look.recurring import detect_recurring
 from second_look.unusual import detect_unusual
@@ -158,10 +159,19 @@ def evaluate_statement(seed: int, stress: bool = False) -> dict[str, Any]:
     engine_dup_line_sets = {frozenset(f.lines) for f in engine_raw["duplicate"]}
     refunded_flagged = sum(1 for e in dup_refunded if frozenset(e["lines"]) in engine_dup_line_sets)
 
+    # Secondary: the sign check (ADR 0008), on the right sign choice and on the same
+    # statement with every amount's sign flipped, which is what a wrong choice does.
+    flipped = [replace(t, amount=-t.amount) for t in transactions]
+    sign_check = {
+        "warned_with_right_sign": bool(sign_warnings(transactions)),
+        "warned_with_flipped_sign": bool(sign_warnings(flipped)),
+    }
+
     return {
         "seed": seed,
         "account_type": answer_key["account_type"],
         "counts": counts,
+        "sign_check": sign_check,
         "event_totals": {
             "recurring_fixed": len(rec_fixed),
             "recurring_variable": len(rec_variable),
@@ -338,6 +348,15 @@ def run() -> dict[str, Any]:
         "refunded_duplicates_flagged": {
             "total_refunded": sec["refunded_duplicates"],
             "flagged_anyway": sec["refunded_flagged"],
+        },
+        "sign_check": {
+            "statements": len(records),
+            "warned_with_right_sign": sum(
+                r["sign_check"]["warned_with_right_sign"] for r in records
+            ),
+            "warned_with_flipped_sign": sum(
+                r["sign_check"]["warned_with_flipped_sign"] for r in records
+            ),
         },
         "by_account_type": _by_account_type(records),
     }

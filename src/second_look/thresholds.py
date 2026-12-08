@@ -78,6 +78,12 @@ ACTIVE_MAX_PERIODS = Decimal("1.5")
 """A series is active when its last charge is no more than this many periods before
 the statement end."""
 
+# --- Reading the file --------------------------------------------------------------
+
+SIGN_CHECK_MIN_ROWS = 5
+"""The sign check (ADR 0008) needs at least this many usable rows. Fewer rows say too
+little about which way most of them go."""
+
 # --- Price increases --------------------------------------------------------------
 # `PeriodRule.price_rise_min_new` above holds the per-period minimum new-price count.
 

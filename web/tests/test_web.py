@@ -154,3 +154,37 @@ def test_the_page_shows_the_demo_statements_flags_and_makes_no_stray_request(
 
     assert violations == [], "\n".join(violations)
     assert len(requests) > 5  # guards the test itself: it should have seen real traffic
+
+
+def test_a_backwards_sign_choice_shows_a_warning_and_the_right_one_does_not(
+    server_url: str,
+) -> None:
+    # ADR 0008: the demo statement shows charges as negative numbers, so "Charges are
+    # positive" reads them as money coming in and the page must say so.
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        page = browser.new_page()
+        try:
+            page.goto(server_url + "/", wait_until="load")
+            _wait_until(lambda: "Ready" in (page.locator("#status").text_content() or ""))
+            page.set_input_files("#file-input", str(DEMO_STATEMENT))
+            _wait_until(lambda: _is_visible(page, "#screen-mapping"))
+            page.check("#sign-positive")
+            page.click("#mapping-submit")
+            _wait_until(lambda: _is_visible(page, "#screen-results"))
+            backwards_warning_shown = _is_visible(page, "#results-warning")
+            backwards_warning_text = page.locator("#results-warning").inner_text()
+
+            page.goto(server_url + "/", wait_until="load")
+            _wait_until(lambda: "Ready" in (page.locator("#status").text_content() or ""))
+            page.set_input_files("#file-input", str(DEMO_STATEMENT))
+            _wait_until(lambda: _is_visible(page, "#screen-mapping"))
+            page.click("#mapping-submit")
+            _wait_until(lambda: _is_visible(page, "#screen-results"))
+            right_warning_shown = _is_visible(page, "#results-warning")
+        finally:
+            browser.close()
+
+    assert backwards_warning_shown
+    assert "may be backwards" in backwards_warning_text
+    assert not right_warning_shown
