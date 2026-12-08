@@ -698,3 +698,65 @@ the failure bar depends on either one.
 Where the results are: unchanged. This entry changes no file except this one; it
 corrects wording only, in the open, rather than leaving it silently wrong, following the
 rule at the top of this plan.
+
+### 2026-12-08: a warning for a backwards sign (ADR 0008)
+
+What changed: the importer adds a plain sentence to the import summary when more rows
+read as money coming in than as charges. Both doors show it. `make eval` also counts, in
+`secondary.sign_check`, how often the warning fires on each test statement and on the
+same statement with every sign flipped.
+
+What did not change: the generator, every detector, the thresholds that detectors use,
+the matching, the baselines and the failure bar. No flag or metric depends on the warning.
+
+How it was chosen: the rule is a count of rows, so nothing was tuned. The row minimum of
+five is a judgment, explained in
+[ADR 0008](decisions/0008-sign-check-warning.md).
+
+Results on the test seeds: the warning fired on 0 of the 200 statements with the right
+sign and on 200 of 200 with every sign flipped. Almost every row the generator writes is
+a charge, so this is an easy case, and no real statement has been tried.
+
+### 2026-12-08: yearly pairs and the price increase look-ahead (ADR 0009, ADR 0010)
+
+What changed, in `src/second_look/recurring.py`:
+
+- A yearly series of exactly two charges is kept only when the merchant has no other
+  charges in the statement (`YEARLY_PAIR_MAX_OTHER_CHARGES = 0`).
+  [ADR 0009](decisions/0009-yearly-pair-needs-a-quiet-merchant.md) gives the reasons.
+- A series is joined to a new price by trying the next two amount groups at the merchant
+  (`PRICE_RISE_LOOKAHEAD_GROUPS = 2`). Before, it tried only the next group.
+  [ADR 0010](decisions/0010-look-past-a-one-off-charge-for-a-price-increase.md) gives the
+  reasons.
+
+What did not change: the generator, the matching, the metrics, the baselines, the
+failure bar, and every other number in `src/second_look/thresholds.py`.
+
+How it was chosen: on the tuning seeds (`0` to `99`) only. The comparisons are kept this
+time. `evaluation/tuning.py` (`make tuning`) reruns them and writes `reports/tuning.json`.
+Both changes began from the error analysis of the test seeds, so the test seeds decided
+which problems got fixed, as in the two earlier changes. The test seeds were then run
+once, after both changes together.
+
+Where the results are: `reports/metrics.json` holds the new run at the top level, with
+the first run still under `first_run`. The run before these changes is kept, byte for
+byte, as `reports/metrics_adr0007_run.json`, and its error analysis as
+`reports/error_analysis_adr0007_run.json`.
+
+Results on the test seeds:
+
+- Recurring precision rose from 0.861 to 0.9589 (95% interval 0.9474 to 0.9695), above
+  its bar of 0.90. Recurring recall is unchanged at 0.9588 (0.9467 to 0.9695). Wrong
+  recurring flags fell from 177 to 47.
+- Price increase recall rose from 0.932 to 1.0, with no planted increase missed. Its
+  precision fell from 1.0 to 0.9952, from one wrong flag on a varying bill.
+- Unusual precision moved from 0.4589 to 0.4596, and unusual recall from 0.835 to
+  0.8388. The unusual rule was not touched. It skips the charges of recurring flags, and
+  fewer ordinary charges are skipped now that the wrong recurring flags are gone.
+- Wrong flags across all types fell from 3.44 to 2.8 per statement.
+
+The failure bar now fails on one check: unusual precision, 0.4596, below 0.50. The yearly
+pair rule can miss a real yearly subscription when its merchant name also appears on
+another charge. The generator never plants that case, so this run cannot measure the loss.
+ADR 0009 explains it.
+

@@ -480,7 +480,15 @@ def draw_headline_chart(result: dict[str, Any]) -> None:
         ax.spines["right"].set_visible(False)
 
     axes[0].set_ylabel("share of flags or events")
-    axes[0].legend(frameon=False, loc="lower left")
+    handles, legend_labels = axes[0].get_legend_handles_labels()
+    fig.legend(
+        handles,
+        legend_labels,
+        loc="lower center",
+        ncol=2,
+        frameon=False,
+        bbox_to_anchor=(0.5, 0.08),
+    )
     fig.suptitle("Second-look: precision and recall by flag type, 200 synthetic statements")
     fig.text(
         0.5,
@@ -492,10 +500,10 @@ def draw_headline_chart(result: dict[str, Any]) -> None:
         fontsize=8,
         wrap=True,
     )
-    fig.tight_layout(rect=(0, 0.05, 1, 1))
+    fig.tight_layout(rect=(0, 0.14, 1, 1))
 
     FIGURE_PATH.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(FIGURE_PATH, dpi=150)
+    fig.savefig(FIGURE_PATH, dpi=150, bbox_inches="tight")
     plt.close(fig)
 
 
