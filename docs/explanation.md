@@ -35,6 +35,17 @@ Two later fixes changed part of this design after the first evaluation run:
   rule tells a real double charge from a price paid often, such as a usual coffee
   order.
 
+Three changes came after the error analysis of that second run:
+
+- [ADR 0008](decisions/0008-sign-check-warning.md) makes the importer warn when more
+  rows read as money coming in than as charges, since a backwards sign choice
+  otherwise gives an empty result with no hint.
+- [ADR 0009](decisions/0009-yearly-pair-needs-a-quiet-merchant.md) stops two shop
+  charges a year apart from counting as a yearly series when the merchant has other
+  charges.
+- [ADR 0010](decisions/0010-look-past-a-one-off-charge-for-a-price-increase.md) lets
+  the price increase rule look past one one-off extra charge.
+
 `reports/error_analysis.md` and `docs/whats_weak.md` say which of these rules still
 raise too many wrong flags on the synthetic tests.
 

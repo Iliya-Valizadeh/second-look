@@ -8,21 +8,26 @@ answer is "nothing yet".
 The numbers come from `reports/metrics.json` and `reports/error_analysis.json`. The
 causes are explained in [reports/error_analysis.md](../reports/error_analysis.md).
 
+Three limits from the first release were fixed or narrowed on 2026-12-08, and each fix
+has its own cost, listed below: recurring-charge [precision](glossary.md#precision) (now above its bar), the
+missed price increases, and the silent wrong sign choice.
+
 ## Ranked list
 
 | Rank | Weakness | What was done |
 |---|---|---|
 | 1 | Tested on synthetic statements only | Said next to every result. The local feedback export is the only path to real evidence |
 | 2 | Unusual-charge [precision](glossary.md#precision) is below its own bar | One fix (ADR 0006). The main remaining cause is found but not fixed |
-| 3 | Recurring-charge precision is below its own bar | Cause found. Nothing changed yet |
-| 4 | Some real recurring patterns are missed by design | Written in ADR 0002. Nothing changed |
-| 5 | A wrong sign choice gives an empty result with no warning | Found in the review pass. Nothing changed yet |
-| 6 | Unusual charges without a category column | Nothing. Depends on the bank's export |
-| 7 | Real double charges at a price paid often are skipped | Accepted in ADR 0007 as the cost of the fix |
-| 8 | A one-off extra charge hides a price increase | Cause found. Nothing changed yet |
-| 9 | The fixes were chosen after seeing the failed test run | Choices made on the tuning seeds only. The comparisons are not committed |
-| 10 | Web page limits: one browser, one tested run, the first screen audited, no user tests | Written down. Nothing else yet |
-| 11 | No confirmed bank presets | Each bank's own help pages checked. None found |
+| 3 | Some real recurring patterns are missed by design | Written in ADR 0002. Nothing changed |
+| 4 | A wrong sign choice is now warned about, but a wrong date format is not | Warning built (ADR 0008). The other safeguards are not built |
+| 5 | A real yearly subscription is missed when its merchant has other charges | Accepted in ADR 0009 as the cost of the fix |
+| 6 | Recurring flags still include chance monthly runs and parts of varying bills | Counted in the error analysis. Nothing changed |
+| 7 | Unusual charges without a category column | Nothing. Depends on the bank's export |
+| 8 | Real double charges at a price paid often are skipped | Accepted in ADR 0007 as the cost of the fix |
+| 9 | A price increase is still hidden by two or more one-off charges in a row | One one-off charge is handled (ADR 0010). Nothing for more |
+| 10 | The fixes were chosen after seeing the failed test run | Choices made on the tuning seeds only. The last two are committed and rerunnable |
+| 11 | Web page limits: one browser, one tested run, the first screen audited, no user tests | Written down. Nothing else yet |
+| 12 | No confirmed bank presets | Each bank's own help pages checked. None found <!-- not-a-claim --> |
 
 ## 1. Tested on synthetic statements only
 
@@ -49,12 +54,12 @@ rare. No real-world result exists yet.
 
 ## 2. Unusual-charge precision is below its own bar
 
-The bar set before any result was 0.50. Unusual precision is 0.4589, so more than
+The bar set before any result was 0.50. Unusual precision is 0.4596, so more than
 half of the unusual flags are wrong on synthetic data. This is after a real fix:
 [ADR 0006](decisions/0006-typical-charge-for-simple-unusual-rules.md) raised it from
-0.0136.
+0.0136. It is the only check of the four that still fails.
 
-Of the 507 wrong unusual flags, 442 involve the per-merchant score. That score
+Of the 508 wrong unusual flags, 444 involve the per-merchant score. That score
 compares a charge with only five to a few dozen past charges at the same shop. Its
 estimate of the usual spread is then unsteady, and ordinary charges two to five times
 the usual amount get flagged. The same test also misses planted charges three to five
@@ -68,23 +73,7 @@ What was done: ADR 0006 fixed the two simple rules. The per-merchant score was n
 changed. The error analysis suggests a better spread estimate for short histories,
 not a different cut-off. Any change must be tuned on the tuning seeds.
 
-## 3. Recurring-charge precision is below its own bar
-
-The bar was 0.90. Recurring precision is 0.861, unchanged since the first run. This
-is the feature the tool leads with, and each wrong recurring flag also adds a yearly
-cost that is not real.
-
-Of the 177 wrong recurring flags, 109 are two ordinary shop charges about a year apart
-at nearly the same amount. ADR 0002 accepts a yearly series from two charges, because a
-statement shorter than three years cannot show more. Among hundreds of grocery and
-restaurant charges, some pairs land a year apart by chance. The flag says "charged
-twice, a year apart", so the user can judge, but it still counts as wrong.
-
-What was done: nothing yet. The cause is in the error analysis. A fix could ask more
-of a two-charge yearly series, but it could also lose some real yearly subscriptions,
-so it must be weighed on the tuning seeds.
-
-## 4. Some real recurring patterns are missed by design
+## 3. Some real recurring patterns are missed by design
 
 [ADR 0002](decisions/0002-detection-rules-and-thresholds.md) looks only for weekly,
 monthly and yearly series with amounts within three percent. It misses:
@@ -99,44 +88,72 @@ These misses are silent. A user sees a clean list and may think nothing else rep
 
 What was done: ADR 0002 and the eval plan state these limits. Nothing changed.
 
-## 5. A wrong sign choice gives an empty result with no warning
+## 4. A wrong sign choice is now warned about, but a wrong date format is not
 
-The user tells the tool which sign means a charge. If that choice is wrong, every
-charge is read as money coming in. The tool then finds nothing and says "Nothing
-worth a second look in this statement." The summary line gives no hint, because the
-rows still count as used. A run of the demo statement with the wrong sign shows this.
+The user tells the tool which sign means a charge. Before 2026-12-08, a wrong choice
+read every charge as money coming in. The tool then found nothing and said "Nothing
+worth a second look in this statement.", with no hint. Now the importer counts the rows,
+and when more of them read as money coming in than as charges, both doors print a
+warning ([ADR 0008](decisions/0008-sign-check-warning.md)). On the 200 synthetic test
+statements it fired on every statement with its signs flipped and on none with the
+right sign.
 
-[ADR 0003](decisions/0003-importing-statements.md) planned three safeguards that were
-not built:
+Three safeguards that [ADR 0003](decisions/0003-importing-statements.md) planned are
+still not built:
 
 - The web page was to show the first rows as parsed, such as `charge $12.00`. It shows
   the raw rows from the file instead.
 - The web page was never to pre-fill the sign. It starts with "Charges are negative"
-  already chosen.
+  already chosen. The new warning is the safety net for this.
 - The importer was to suggest the date formats that read every row. The user picks the
   format, and the default is `YYYY-MM-DD`. A wrong format usually shows, because each
   row it cannot read is skipped and listed with its reason. But if every day in the
   file is `12` or lower, month-first and day-first both read every row. A wrong choice
-  then gives wrong dates with no message.
+  then gives wrong dates with no message. The sign warning does not catch this.
 
-This matters for real users, since some banks show purchases as positive numbers and
-some as negative.
+The sign check is only a count. A statement that really holds more deposits than
+charges, such as a savings account, gets the warning even when the sign is right. No
+real bank export has been tried.
 
-What was done: found in the review pass before release. The how-to guide and the
-mapping screen now tell the user to check a known purchase. The safeguards themselves
-are not built.
+What was done: the warning, with tests. The how-to guide and the mapping screen also
+tell the user to check a known purchase. The other safeguards are not built.
 
-## 6. Unusual charges without a category column
+## 5. A real yearly subscription is missed when its merchant has other charges
+
+[ADR 0009](decisions/0009-yearly-pair-needs-a-quiet-merchant.md) fixed most wrong
+recurring flags by keeping a yearly series of two charges only when the merchant has no
+other charge in the statement. The cost is real. A yearly subscription that shows two
+charges, at a merchant name that also appears on another charge, is now missed. With
+three or more charges it is still found.
+
+The generator never plants that case, so the synthetic recall cannot measure the loss.
+On the tuning seeds the values from `0` to `4` other charges gave the same results, so
+the data cannot say whether a looser limit would be safer on real statements.
+
+What was done: accepted in ADR 0009 as the price of the fix.
+
+## 6. Recurring flags still include chance monthly runs and parts of varying bills
+
+Recurring precision is 0.9589, above its bar of 0.90. It still raised 47 wrong flags on
+the test statements. Of these, 23 are three or more ordinary charges at one shop, about
+a month apart, with amounts within three percent. Groceries give most of them. The other
+24 are parts of the varying monthly bill that the engine is not expected to catch (item
+3). Each of those points at a real recurring bill, but the matching rule counts it as
+wrong.
+
+What was done: the counts are in the error analysis. The rules did not change.
+
+## 7. Unusual charges without a category column
 
 The per-category test runs only when the export has a category column and the user maps
 it. Many bank exports may not have one. On synthetic chequing statements, which have
-no category column, the engine found 0.6994 of the planted spikes. On credit card
-statements, which have one, it found 0.7975.
+no category column, the engine found 0.7052 of the planted spikes. On credit card
+statements, which have one, it found 0.8038.
 
 What was done: nothing. The engine does not guess categories from merchant names, on
 purpose (ADR 0002).
 
-## 7. Real double charges at a price paid often are skipped
+## 8. Real double charges at a price paid often are skipped
 
 [ADR 0007](decisions/0007-habit-test-for-duplicates.md) fixed most wrong duplicate
 flags with a habit test. A close pair is skipped when the same shop and exact amount
@@ -150,39 +167,49 @@ charges are often small, which limits the harm.
 
 What was done: accepted in ADR 0007 as the price of the fix.
 
-## 8. A one-off extra charge hides a price increase
+## 9. A price increase is still hidden by two or more one-off charges in a row
 
-All 14 missed price increases (of 206 planted) have one cause. A one-off extra charge
-at the same subscription came before the new price. The engine tries to join a series
-only with the next amount group at that merchant, and the extra charge makes a group
-in between. The old and new prices are then listed as two separate recurring charges,
-and the price increase is never reported.
+All 14 price increases missed before 2026-12-08 had one cause: a one-off extra charge at
+the same subscription came before the new price, and the engine only tried the next
+amount group. [ADR 0010](decisions/0010-look-past-a-one-off-charge-for-a-price-increase.md)
+makes it try the next two. On the test statements every planted increase is now found.
 
-What was done: nothing yet. The error analysis names the code path. The price increase
-detector still passes its bar.
+Two limits remain. Two or more one-off charges in a row still hide an increase, and a
+test pins that. The generator adds at most one such charge to a series, so the test run
+cannot show how often real statements have more. And the wider search can join the wrong
+groups: one wrong price increase flag appeared, on a varying electricity bill.
 
-## 9. The fixes were chosen after seeing the failed test run
+What was done: the fix for one one-off charge. Nothing for more.
+
+## 10. The fixes were chosen after seeing the failed test run
 
 The eval plan allows tuning only on the tuning seeds (`0` to `99`), never on the test
-seeds (`1000` to `1199`). Both fixes followed that rule for the choices they made:
+seeds (`1000` to `1199`). All four fixes followed that rule for the choices they made:
 
 - ADR 0006 compared its options on the tuning seeds only.
 - ADR 0007 compared counts of three to six dates on the tuning seeds only, and picked
   `DUPLICATE_HABIT_DATES = 3` there.
+- ADR 0009 compared other-charge limits from 8 down to 0 on the tuning seeds only.
+- ADR 0010 compared look-ahead values from one to four groups on the tuning seeds only.
 
 This is a strength. No threshold or option was picked by comparing test-seed scores.
 
-Two limits remain. Both fixes began because the first test run failed, so the test
-seeds decided which problems got fixed. ADR 0006 also looked inside the engine's flags
-on the test seeds, as well as the tuning seeds, to find the cause. And the tuning-seed
-comparisons were run by hand and are not committed. The fix commits hold only the
-engine change and its tests, so a reader must take the ADRs' word for those
-comparisons.
+Two limits remain. All four fixes began because a test run failed a check or the error
+analysis of the test seeds named a cause, so the test seeds decided which problems got
+fixed. ADR 0006 also looked inside the engine's flags on the test seeds, as well as the
+tuning seeds, to find the cause. And the comparisons behind ADR 0006 and ADR 0007 were
+run by hand and are not committed. The fix commits hold only the engine change and its
+tests, so a reader must take those two ADRs' word for the comparisons. The comparisons
+for ADR 0009 and ADR 0010 are in `reports/tuning.json`, and `make tuning` reruns them.
+
+The tuning seeds and the test seeds come from the same generator. A value that works on
+both says the choice is not luck on one set of seeds. It does not say the choice fits
+real statements.
 
 What was done: every change is recorded as a dated deviation in the eval plan, and the
 first run stays in `reports/metrics.json` unchanged.
 
-## 10. Web page limits
+## 11. Web page limits
 
 From [ADR 0004](decisions/0004-web-door-pyodide-and-csp.md):
 
@@ -215,7 +242,7 @@ ordinary user can map a statement and read the flags without help.
 
 What was done: the limits are written down. Nothing else yet.
 
-## 11. No confirmed bank presets
+## 12. No confirmed bank presets <!-- not-a-claim -->
 
 There is no preset for RBC, TD, CIBC, BMO or Scotiabank. So every user maps the
 columns by hand, even for a common bank.
