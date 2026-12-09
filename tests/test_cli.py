@@ -313,3 +313,37 @@ def test_main_reports_an_unknown_column_name(
     )
     assert exit_code == 2
     assert "NotAColumn" in capsys.readouterr().err
+
+
+# --- sign warning (ADR 0008) ----------------------------------------------------------
+
+
+def _backwards_args() -> list[str]:
+    # The demo statement shows charges as negative numbers. Saying "charges are
+    # positive" reads them all as money coming in, which is the mistake ADR 0008 guards.
+    args = _args()
+    args[args.index("charges-negative")] = "charges-positive"
+    return args
+
+
+def test_a_backwards_sign_choice_prints_a_warning_above_the_empty_result(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert cli.main(_backwards_args()) == 0
+    out = capsys.readouterr().out
+    assert "Warning: 6 of 7 rows read as money coming in" in out
+    assert out.index("Warning:") < out.index("Nothing worth a second look")
+
+
+def test_a_backwards_sign_choice_puts_the_warning_in_the_json(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert cli.main([*_backwards_args(), "--json"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["flags"] == []
+    assert len(payload["summary"]["warnings"]) == 1
+
+
+def test_the_right_sign_choice_prints_no_warning(capsys: pytest.CaptureFixture[str]) -> None:
+    assert cli.main(_args()) == 0
+    assert "Warning:" not in capsys.readouterr().out

@@ -365,6 +365,10 @@ function renderResults(result) {
     `Read ${result.summary.rows_read} rows, used ${result.summary.rows_used}, ` +
     `skipped ${result.summary.skipped.length}.`;
 
+  const warning = el("results-warning");
+  warning.textContent = (result.summary.warnings || []).join(" ");
+  warning.hidden = warning.textContent === "";
+
   el("results-empty").hidden = result.flags.length !== 0;
 
   result.flags.forEach((flag, index) => {

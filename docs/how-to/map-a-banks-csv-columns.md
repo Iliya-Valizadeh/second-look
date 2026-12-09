@@ -64,10 +64,13 @@ uv run second-look your-statement.csv \
 ```
 
 Read the summary line first: rows read (the header row counts), rows used, and any
-skipped rows with a reason. A wrong sign convention does not crash the tool, and the
-summary does not show it. It silently turns every charge into money coming in, and the
-tool then finds nothing. So if a statement you expected flags for shows none, check the
-sign first. Check that the yearly costs and reasons on the flags make sense before
+skipped rows with a reason. A wrong sign convention does not crash the tool. It turns
+every charge into money coming in, and the tool then finds nothing. When more rows read
+as money coming in than as charges, the tool prints a warning above the result, and the
+web page shows it at the top of the results screen
+([ADR 0008](../decisions/0008-sign-check-warning.md)). The warning is a count, so it can
+miss a wrong sign in a file with few charges. If a statement you expected flags for shows
+none, check the sign first. Check that the yearly costs and reasons on the flags make sense before
 trusting them. On the web page, the preview table shows your file's first rows as they
 are in the file, not as the tool reads them. Use it to find a purchase and check its
 sign before you press "Show results".

@@ -9,6 +9,9 @@ from __future__ import annotations
 from datetime import date, timedelta
 from decimal import Decimal
 
+import pytest
+
+from second_look import recurring as recurring_module
 from second_look.models import Transaction
 from second_look.recurring import (
     _group_by_amount,
@@ -16,6 +19,7 @@ from second_look.recurring import (
     detect_period,
     detect_recurring,
 )
+from second_look.thresholds import PRICE_RISE_LOOKAHEAD_GROUPS, YEARLY_PAIR_MAX_OTHER_CHARGES
 
 START = date(2024, 1, 1)
 
@@ -237,3 +241,94 @@ def test_a_price_increase_must_keep_the_same_spacing() -> None:
     recurring, price = detect_recurring(charges, statement_end=d(100))
     assert price == []
     assert len(recurring) == 1 and recurring[0].count == 3
+
+
+# --- detect_recurring: a pair a year apart at a busy merchant (ADR 0009) --------------
+
+
+def _other_charges(count: int, description: str, first_line: int) -> list[Transaction]:
+    # Different amounts on different days, none close to the pair's amount.
+    return [txn(first_line + n, 20 + 7 * n, str(8 + 5 * n), description) for n in range(count)]
+
+
+def test_a_yearly_pair_at_a_merchant_with_many_other_charges_is_not_flagged() -> None:
+    pair = [txn(2, 0, "62.40", "GROCERY MART"), txn(3, 365, "62.40", "GROCERY MART")]
+    others = _other_charges(YEARLY_PAIR_MAX_OTHER_CHARGES + 1, "GROCERY MART", 10)
+    recurring, price = detect_recurring([*pair, *others], statement_end=d(370))
+    assert recurring == [] and price == []
+
+
+def test_a_yearly_pair_with_few_enough_other_charges_is_still_flagged() -> None:
+    pair = [txn(2, 0, "62.40", "GROCERY MART"), txn(3, 365, "62.40", "GROCERY MART")]
+    others = _other_charges(YEARLY_PAIR_MAX_OTHER_CHARGES, "GROCERY MART", 10)
+    recurring, _ = detect_recurring([*pair, *others], statement_end=d(370))
+    assert [flag.period for flag in recurring] == ["yearly"]
+
+
+def test_three_yearly_charges_at_a_busy_merchant_are_still_flagged() -> None:
+    series = [txn(2, 0, "62.40"), txn(3, 365, "62.40"), txn(4, 730, "62.40")]
+    others = _other_charges(YEARLY_PAIR_MAX_OTHER_CHARGES + 5, "ACME SUB", 10)
+    recurring, _ = detect_recurring([*series, *others], statement_end=d(735))
+    assert [(flag.period, flag.count) for flag in recurring] == [("yearly", 3)]
+
+
+def test_a_monthly_series_at_a_busy_merchant_is_still_flagged() -> None:
+    series = [txn(2, 0, "9.99"), txn(3, 30, "9.99"), txn(4, 60, "9.99")]
+    others = _other_charges(YEARLY_PAIR_MAX_OTHER_CHARGES + 5, "ACME SUB", 10)
+    recurring, _ = detect_recurring([*series, *others], statement_end=d(65))
+    assert [(flag.period, flag.count) for flag in recurring] == [("monthly", 3)]
+
+
+# --- detect_recurring: a one-off extra charge before the new price (ADR 0010) ---------
+
+_OLD_PRICE = [
+    txn(2, 0, "9.99"),
+    txn(3, 30, "9.99"),
+    txn(4, 60, "9.99"),
+]
+_NEW_PRICE = [txn(50, 120, "11.99"), txn(51, 150, "11.99"), txn(52, 180, "11.99")]
+
+
+def _extras(count: int) -> list[Transaction]:
+    # One-off charges at the same merchant, each a different amount, so each makes an
+    # amount group of its own between the old and the new price.
+    return [txn(20 + n, 70 + 4 * n, str(30 + 15 * n)) for n in range(count)]
+
+
+def test_a_one_off_extra_charge_before_the_new_price_does_not_hide_the_increase() -> None:
+    charges = [*_OLD_PRICE, *_extras(PRICE_RISE_LOOKAHEAD_GROUPS - 1), *_NEW_PRICE]
+    recurring, price = detect_recurring(charges, statement_end=d(185))
+    assert len(price) == 1
+    assert price[0].lines == (50, 51, 52)
+    assert price[0].old_amount == Decimal("9.99")
+    assert price[0].new_amount == Decimal("11.99")
+    assert len(recurring) == 1
+    assert recurring[0].lines == (2, 3, 4, 50, 51, 52)
+    assert recurring[0].amount == Decimal("11.99")
+
+
+def test_more_extra_charges_than_the_lookahead_still_hide_the_increase() -> None:
+    charges = [*_OLD_PRICE, *_extras(PRICE_RISE_LOOKAHEAD_GROUPS), *_NEW_PRICE]
+    recurring, price = detect_recurring(charges, statement_end=d(185))
+    assert price == []
+    assert len(recurring) == 2  # the old price and the new price, listed apart
+
+
+def test_a_lookahead_of_one_gives_the_old_behaviour(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(recurring_module, "PRICE_RISE_LOOKAHEAD_GROUPS", 1)
+    charges = [*_OLD_PRICE, *_extras(1), *_NEW_PRICE]
+    recurring, price = detect_recurring(charges, statement_end=d(185))
+    assert price == []
+    assert len(recurring) == 2
+
+
+def test_an_amount_group_already_used_is_skipped_when_looking_ahead() -> None:
+    # Two series at one merchant, each with a price rise to a shared new amount would
+    # need the same group twice. The second series must not reuse it.
+    first = [txn(2, 0, "9.99"), txn(3, 30, "9.99"), txn(4, 60, "9.99")]
+    new = [txn(5, 90, "11.99"), txn(6, 120, "11.99")]
+    second_old = [txn(7, 5, "20.00"), txn(8, 35, "20.00"), txn(9, 65, "20.00")]
+    recurring, price = detect_recurring([*first, *new, *second_old], statement_end=d(125))
+    assert len(price) == 1
+    assert price[0].new_amount == Decimal("11.99")
+    assert len(recurring) == 2

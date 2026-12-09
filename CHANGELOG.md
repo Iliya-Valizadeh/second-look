@@ -4,6 +4,28 @@ All notable changes to this project are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and each release matches a
 git tag.
 
+## [Unreleased]
+
+### Added
+
+- A warning when more rows read as money coming in than as charges, so a backwards
+  sign choice no longer fails silently (ADR 0008). The command line prints it above the
+  result, the JSON holds it under `summary.warnings`, and the web page shows it on the
+  results screen.
+- `make tuning` and `evaluation/tuning.py`, which compare candidate threshold values on
+  the tuning seeds and write `reports/tuning.json`.
+- The test-seed results from before the changes below, kept as
+  `reports/metrics_adr0007_run.json` and `reports/error_analysis_adr0007_run.json`.
+
+### Changed
+
+- A yearly series of two charges is kept only when the merchant has no other charges in
+  the statement (ADR 0009). Recurring [precision](docs/glossary.md#precision) on the test statements rose from 0.861
+  to 0.9589, above its bar of 0.90.
+- A price increase is found past one one-off extra charge at the same subscription
+  (ADR 0010). Price increase [recall](docs/glossary.md#recall) on the test statements rose from 0.932 to 1.0.
+- `docs/whats_weak.md`, the README and the error analysis were rewritten to match.
+
 ## [1.0.0] - 2026-09-26
 
 ### Added

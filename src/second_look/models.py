@@ -92,11 +92,16 @@ class SkippedRow:
 
 @dataclass(frozen=True)
 class ImportSummary:
-    """How many rows the importer read and used."""
+    """How many rows the importer read and used, and anything it wants checked.
+
+    `warnings` holds plain sentences about the file as a whole, such as a sign choice
+    that looks backwards (ADR 0008). It is empty when nothing looks off.
+    """
 
     rows_read: int
     rows_used: int
     skipped: tuple[SkippedRow, ...]
+    warnings: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

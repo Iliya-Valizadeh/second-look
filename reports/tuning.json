@@ -1,0 +1,213 @@
+{
+  "seeds": {
+    "first": 0,
+    "last": 99,
+    "statements": 100
+  },
+  "sweeps": {
+    "price_rise_lookahead_groups": {
+      "adr": "0010",
+      "note": "1 is the rule before ADR 0010: only the very next amount group is tried.",
+      "rows": [
+        {
+          "price_increase": {
+            "events": 113,
+            "flags": 109,
+            "hits": 109,
+            "hits_recall": 109,
+            "precision": 1.0,
+            "recall": 0.9646
+          },
+          "recurring": {
+            "events": 578,
+            "flags": 580,
+            "hits": 548,
+            "hits_recall": 543,
+            "precision": 0.9448,
+            "recall": 0.9394
+          },
+          "value": 1
+        },
+        {
+          "price_increase": {
+            "events": 113,
+            "flags": 114,
+            "hits": 113,
+            "hits_recall": 113,
+            "precision": 0.9912,
+            "recall": 1.0
+          },
+          "recurring": {
+            "events": 578,
+            "flags": 577,
+            "hits": 549,
+            "hits_recall": 543,
+            "precision": 0.9515,
+            "recall": 0.9394
+          },
+          "value": 2
+        },
+        {
+          "price_increase": {
+            "events": 113,
+            "flags": 115,
+            "hits": 113,
+            "hits_recall": 113,
+            "precision": 0.9826,
+            "recall": 1.0
+          },
+          "recurring": {
+            "events": 578,
+            "flags": 577,
+            "hits": 549,
+            "hits_recall": 543,
+            "precision": 0.9515,
+            "recall": 0.9394
+          },
+          "value": 3
+        },
+        {
+          "price_increase": {
+            "events": 113,
+            "flags": 115,
+            "hits": 113,
+            "hits_recall": 113,
+            "precision": 0.9826,
+            "recall": 1.0
+          },
+          "recurring": {
+            "events": 578,
+            "flags": 577,
+            "hits": 549,
+            "hits_recall": 543,
+            "precision": 0.9515,
+            "recall": 0.9394
+          },
+          "value": 4
+        }
+      ],
+      "setting": "PRICE_RISE_LOOKAHEAD_GROUPS"
+    },
+    "yearly_pair_max_other_charges": {
+      "adr": "0009",
+      "note": "10000 is the rule before ADR 0009: any two charges a year apart count.",
+      "rows": [
+        {
+          "price_increase": {
+            "events": 113,
+            "flags": 114,
+            "hits": 113,
+            "hits_recall": 113,
+            "precision": 0.9912,
+            "recall": 1.0
+          },
+          "recurring": {
+            "events": 578,
+            "flags": 632,
+            "hits": 549,
+            "hits_recall": 543,
+            "precision": 0.8687,
+            "recall": 0.9394
+          },
+          "value": 10000
+        },
+        {
+          "price_increase": {
+            "events": 113,
+            "flags": 114,
+            "hits": 113,
+            "hits_recall": 113,
+            "precision": 0.9912,
+            "recall": 1.0
+          },
+          "recurring": {
+            "events": 578,
+            "flags": 580,
+            "hits": 549,
+            "hits_recall": 543,
+            "precision": 0.9466,
+            "recall": 0.9394
+          },
+          "value": 8
+        },
+        {
+          "price_increase": {
+            "events": 113,
+            "flags": 114,
+            "hits": 113,
+            "hits_recall": 113,
+            "precision": 0.9912,
+            "recall": 1.0
+          },
+          "recurring": {
+            "events": 578,
+            "flags": 577,
+            "hits": 549,
+            "hits_recall": 543,
+            "precision": 0.9515,
+            "recall": 0.9394
+          },
+          "value": 4
+        },
+        {
+          "price_increase": {
+            "events": 113,
+            "flags": 114,
+            "hits": 113,
+            "hits_recall": 113,
+            "precision": 0.9912,
+            "recall": 1.0
+          },
+          "recurring": {
+            "events": 578,
+            "flags": 577,
+            "hits": 549,
+            "hits_recall": 543,
+            "precision": 0.9515,
+            "recall": 0.9394
+          },
+          "value": 2
+        },
+        {
+          "price_increase": {
+            "events": 113,
+            "flags": 114,
+            "hits": 113,
+            "hits_recall": 113,
+            "precision": 0.9912,
+            "recall": 1.0
+          },
+          "recurring": {
+            "events": 578,
+            "flags": 577,
+            "hits": 549,
+            "hits_recall": 543,
+            "precision": 0.9515,
+            "recall": 0.9394
+          },
+          "value": 1
+        },
+        {
+          "price_increase": {
+            "events": 113,
+            "flags": 114,
+            "hits": 113,
+            "hits_recall": 113,
+            "precision": 0.9912,
+            "recall": 1.0
+          },
+          "recurring": {
+            "events": 578,
+            "flags": 577,
+            "hits": 549,
+            "hits_recall": 543,
+            "precision": 0.9515,
+            "recall": 0.9394
+          },
+          "value": 0
+        }
+      ],
+      "setting": "YEARLY_PAIR_MAX_OTHER_CHARGES"
+    }
+  }
+}
